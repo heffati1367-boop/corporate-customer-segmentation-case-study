@@ -8,13 +8,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def money(value: float) -> str:
-    if value >= 1e12:
-        return f"${value / 1e12:.1f}T"
-    if value >= 1e9:
-        return f"${value / 1e9:.1f}B"
-    if value >= 1e6:
-        return f"${value / 1e6:.1f}M"
-    return f"${value:,.0f}"
+    sign = "-" if value < 0 else ""
+    absolute = abs(value)
+    if absolute >= 1e12:
+        return f"{sign}${absolute / 1e12:.1f}T"
+    if absolute >= 1e9:
+        return f"{sign}${absolute / 1e9:.1f}B"
+    if absolute >= 1e6:
+        return f"{sign}${absolute / 1e6:.1f}M"
+    return f"{sign}${absolute:,.0f}"
 
 
 def main() -> None:

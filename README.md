@@ -21,7 +21,12 @@ How can a financial-services team identify distinct corporate customer groups ba
 - `log1p` transformation and standardization
 - K-means comparison for `k = 2..10`
 - Silhouette-score and inertia-based model assessment
-- Product-led segment profiling across deposits, loans, transfers, letters of credit, and guarantees
+- Product-led segment profiling across:
+  - Deposits
+  - Loans
+  - Transfers
+  - Letters of credit
+  - Guarantees
 - Responsive, dependency-free portfolio dashboard
 - Reproducible data generation and automated tests
 

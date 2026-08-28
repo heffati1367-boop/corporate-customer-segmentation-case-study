@@ -43,6 +43,7 @@ def main() -> None:
                 "transfer": money(row.transfer_value),
                 "lc": money(row.letter_of_credit_value),
                 "guarantee": money(row.guarantee_value),
+                "profit": money(row.customer_profit),
             }
         )
 

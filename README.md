@@ -27,6 +27,7 @@ How can a financial-services team identify distinct corporate customer groups ba
   - Transfers
   - Letters of credit
   - Guarantees
+- Profitability-aware business interpretation using fictional income, cost, and profit fields
 - Responsive, dependency-free portfolio dashboard
 - Reproducible data generation and automated tests
 
@@ -37,7 +38,7 @@ How can a financial-services team identify distinct corporate customer groups ba
 3. Transform financial values with `log1p` to reduce skewness.
 4. Standardize features so product scales are comparable.
 5. Evaluate K-means solutions from 2 to 10 clusters using silhouette score and inertia.
-6. Retain eight active clusters by balancing statistical quality with business interpretability, then translate them into product-led profiles.
+6. Retain eight active clusters by balancing statistical quality with business interpretability, then translate them into profitability and product-led profiles.
 
 ## Project structure
 

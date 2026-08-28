@@ -18,12 +18,17 @@ FEATURES = [
     "guarantee_value",
 ]
 
-BUSINESS_LABELS = {
-    "deposit_value": "Deposit-led",
-    "loan_value": "Loan-led",
-    "transfer_value": "Transfer-led",
-    "letter_of_credit_value": "Trade-finance",
-    "guarantee_value": "Guarantee-led",
+PROFILE_FIELDS = ["customer_income", "customer_cost", "customer_profit"]
+
+SEGMENT_LABELS = {
+    frozenset(["deposit_value"]): "Low-profit deposit-led",
+    frozenset(["deposit_value", "loan_value"]): "Mid-profit deposit & loan",
+    frozenset(["deposit_value", "guarantee_value"]): "Low-profit deposit & guarantee",
+    frozenset(["deposit_value", "loan_value", "transfer_value"]): "Low-profit deposit, loan & transfer",
+    frozenset(["deposit_value", "loan_value", "guarantee_value"]): "Mid-profit deposit, loan & guarantee",
+    frozenset(["deposit_value", "transfer_value"]): "Mid-profit deposit & transfer",
+    frozenset(FEATURES): "Loss-making multi-product with trade finance",
+    frozenset(["deposit_value", "loan_value", "transfer_value", "guarantee_value"]): "High-profit diversified without trade finance",
 }
 
 
@@ -67,36 +72,16 @@ def evaluate_k(values: np.ndarray, k_values=range(2, 11)) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def label_clusters(profiles: pd.DataFrame) -> dict[int, str]:
+def label_clusters(presence: pd.DataFrame) -> dict[int, str]:
     labels = {}
-    for cluster_id, row in profiles.iterrows():
-        ordered = row[FEATURES].sort_values(ascending=False)
-        meaningful = ordered[ordered >= ordered.iloc[0] * 0.15].index.tolist()
-        first, second = ordered.index[:2]
-        if "letter_of_credit_value" in meaningful and len(meaningful) >= 4:
-            label = "Integrated trade-finance" if "deposit_value" in meaningful else "Trade-finance multi-product"
-        elif len(meaningful) >= 4:
-            label = "Multi-product premium"
-        elif len(meaningful) == 3:
-            names = [BUSINESS_LABELS[x].replace("-led", "") for x in meaningful]
-            label = f"{names[0]}, {names[1].lower()} & {names[2].lower()}"
-        elif ordered.iloc[1] >= ordered.iloc[0] * 0.55:
-            label = f"{BUSINESS_LABELS[first].replace('-led', '')} & {BUSINESS_LABELS[second].lower()}"
-        else:
-            label = BUSINESS_LABELS[first]
-        labels[int(cluster_id)] = label
-
-    duplicates = {}
-    for cid in sorted(labels):
-        base = labels[cid]
-        duplicates[base] = duplicates.get(base, 0) + 1
-        if duplicates[base] > 1:
-            labels[cid] = f"{base} {duplicates[base]}"
+    for cluster_id, row in presence.iterrows():
+        product_set = frozenset(row[row >= 0.50].index.tolist())
+        labels[int(cluster_id)] = SEGMENT_LABELS.get(product_set, "Mixed-product relationship")
     return labels
 
 
 def run_segmentation(frame: pd.DataFrame, selected_k: int | None = None) -> SegmentationResult:
-    required = set(FEATURES) | {"customer_id"}
+    required = set(FEATURES + PROFILE_FIELDS) | {"customer_id"}
     missing = required - set(frame.columns)
     if missing:
         raise ValueError(f"Missing required columns: {sorted(missing)}")
@@ -118,7 +103,8 @@ def run_segmentation(frame: pd.DataFrame, selected_k: int | None = None) -> Segm
     customers.loc[active.index, "cluster_id"] = active_labels + 1
 
     profiles = customers.loc[~is_inactive].groupby("cluster_id")[FEATURES].mean()
-    business_labels = label_clusters(profiles)
+    presence = customers.loc[~is_inactive].assign(**{column: customers.loc[~is_inactive, column].gt(0) for column in FEATURES}).groupby("cluster_id")[FEATURES].mean()
+    business_labels = label_clusters(presence)
     customers["segment"] = customers["cluster_id"].map({0: "Inactive", **business_labels})
 
     summary = customers.groupby(["cluster_id", "segment"], as_index=False).agg(
@@ -128,6 +114,9 @@ def run_segmentation(frame: pd.DataFrame, selected_k: int | None = None) -> Segm
         transfer_value=("transfer_value", "mean"),
         letter_of_credit_value=("letter_of_credit_value", "mean"),
         guarantee_value=("guarantee_value", "mean"),
+        customer_income=("customer_income", "mean"),
+        customer_cost=("customer_cost", "mean"),
+        customer_profit=("customer_profit", "mean"),
     )
     summary["share"] = summary["customers"] / len(customers)
 

@@ -16,15 +16,16 @@ OUTPUT = ROOT / "data" / "synthetic_customers.csv"
 RNG = np.random.default_rng(42)
 
 ARCHETYPES = [
-    # label, share among active customers, deposits, loans, transfers, LC, guarantees
-    ("Deposit-led", 0.40, [10.5, 0.8, 0.2, 0.1, 0.1]),
-    ("Deposit & guarantee", 0.14, [10.0, 0.4, 0.2, 0.2, 9.7]),
-    ("Loan-led", 0.13, [9.2, 10.2, 0.1, 0.1, 0.2]),
-    ("Loan & guarantee", 0.10, [9.4, 10.0, 0.1, 0.2, 9.6]),
-    ("Trade-finance", 0.07, [9.6, 9.4, 6.0, 10.0, 9.2]),
-    ("Transfer-led", 0.06, [9.4, 0.3, 10.2, 0.2, 0.1]),
-    ("Multi-product premium", 0.05, [10.6, 10.5, 9.8, 9.9, 10.2]),
-    ("Deposit & transfer", 0.05, [10.1, 0.3, 9.9, 0.2, 0.2]),
+    # label, share among active customers, deposits, loans, transfers, LC,
+    # guarantees, fictional average customer profit
+    ("Low-profit deposit-led", 0.45, [10.7, 0.0, 0.0, 0.0, 0.0], 6e9),
+    ("Mid-profit deposit & loan", 0.12, [10.6, 12.0, 0.0, 0.0, 0.0], 190e9),
+    ("Low-profit deposit & guarantee", 0.11, [10.8, 0.0, 0.0, 0.0, 11.2], 72e9),
+    ("Low-profit deposit, loan & transfer", 0.07, [10.9, 12.1, 10.0, 0.0, 0.0], 92e9),
+    ("Mid-profit deposit, loan & guarantee", 0.09, [11.0, 11.7, 0.0, 0.0, 11.5], 205e9),
+    ("Mid-profit deposit & transfer", 0.07, [11.5, 0.0, 10.5, 0.0, 0.0], 185e9),
+    ("Loss-making multi-product with trade finance", 0.05, [11.3, 12.3, 10.1, 11.9, 11.6], -420e9),
+    ("High-profit diversified without trade finance", 0.04, [11.8, 12.6, 10.7, 0.0, 12.0], 650e9),
 ]
 
 
@@ -36,8 +37,9 @@ def monetary_values(log_centers: list[float], count: int) -> np.ndarray:
             result[:, j] = 0
             continue
         values = np.exp(RNG.normal(center, 0.38, size=count)) * 1_000_000
-        zero_rate = 0.04 if center >= 9 else 0.12
-        values[RNG.random(count) < zero_rate] = 0
+        # Product participation is defined by the archetype. Keeping active
+        # products non-zero avoids turning random missingness into a separate
+        # mathematical cluster during this portfolio demonstration.
         result[:, j] = np.round(values, -3)
     # Every generated active relationship must retain its archetype's dominant
     # product; this prevents random structural zeros from satisfying the
@@ -67,12 +69,29 @@ def main() -> None:
 
     active_blocks = []
     true_segments = []
-    for (label, _, centers), count in zip(ARCHETYPES, counts):
+    profit_blocks = []
+    income_blocks = []
+    cost_blocks = []
+    for (label, _, centers, profit_mean), count in zip(ARCHETYPES, counts):
         active_blocks.append(monetary_values(centers, count))
         true_segments.extend([label] * count)
 
+        profit_scale = max(abs(profit_mean) * 0.18, 2e9)
+        profit = RNG.normal(profit_mean, profit_scale, count)
+        cost_center = 280e9 if profit_mean >= 0 else 900e9
+        cost = np.exp(RNG.normal(np.log(cost_center), 0.32, count))
+        income = np.maximum(cost + profit, 1e8)
+        profit_blocks.append(profit)
+        income_blocks.append(income)
+        cost_blocks.append(cost)
+
     values = np.vstack([inactive, *active_blocks])
     labels = np.array(["Inactive"] * n_inactive + true_segments)
+    inactive_cost = np.exp(RNG.normal(np.log(2e9), 0.35, n_inactive))
+    inactive_profit = RNG.normal(-0.2e9, 0.12e9, n_inactive)
+    customer_profit = np.concatenate([inactive_profit, *profit_blocks])
+    customer_cost = np.concatenate([inactive_cost, *cost_blocks])
+    customer_income = np.concatenate([np.maximum(inactive_cost + inactive_profit, 1e7), *income_blocks])
     order = RNG.permutation(n_total)
 
     sectors = np.array(["Services", "Manufacturing", "Trade"])
@@ -88,6 +107,9 @@ def main() -> None:
             "transfer_value": values[:, 2],
             "letter_of_credit_value": values[:, 3],
             "guarantee_value": values[:, 4],
+            "customer_income": np.round(customer_income, -3),
+            "customer_cost": np.round(customer_cost, -3),
+            "customer_profit": np.round(customer_profit, -3),
             "synthetic_archetype": labels,
         }
     ).iloc[order].reset_index(drop=True)

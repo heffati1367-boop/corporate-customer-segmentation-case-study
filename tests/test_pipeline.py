@@ -31,6 +31,11 @@ class SegmentationTests(unittest.TestCase):
         self.assertGreater(self.result.silhouette, 0.60)
         self.assertFalse(self.result.customers["segment"].isna().any())
         self.assertTrue((self.result.customers[FEATURES] >= 0).all().all())
+        self.assertFalse(self.result.customers["segment"].str.contains("Mixed-product").any())
+        loss_making = self.result.profiles["segment"].str.startswith("Loss-making")
+        high_profit = self.result.profiles["segment"].str.startswith("High-profit")
+        self.assertLess(self.result.profiles.loc[loss_making, "customer_profit"].iloc[0], 0)
+        self.assertGreater(self.result.profiles.loc[high_profit, "customer_profit"].iloc[0], 0)
 
 
 if __name__ == "__main__":

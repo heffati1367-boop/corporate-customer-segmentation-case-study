@@ -30,7 +30,7 @@ draw.text((72, 270), "K-means clustering translated into actionable business seg
 
 draw.rounded_rectangle((860, 70, 1130, 267), radius=22, fill="#173861", outline="#5b83ad", width=2)
 draw.text((900, 103), "MODEL QUALITY", font=font(17, True), fill="#5eead4")
-draw.text((900, 143), "0.898", font=font(52, True), fill="white")
+draw.text((900, 143), "0.642", font=font(52, True), fill="white")
 draw.text((900, 213), "Silhouette score", font=font(18), fill="#dbeafe")
 
 cards = [

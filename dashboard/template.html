@@ -43,7 +43,7 @@
     <article class="panel"><h2>Customer distribution</h2><div class="sub">Share of the full synthetic portfolio by segment</div><div class="bars" id="distribution"></div></article>
     <article class="panel"><h2>Cluster validation</h2><div class="sub">Silhouette score across candidate values of k</div><div class="eval" id="evaluation"></div></article>
   </section>
-  <section class="panel table-panel"><h2>Business segment profiles</h2><div class="sub">Average fictional product values by customer segment</div><div class="table-scroll"><table><thead><tr><th>Segment</th><th>Customers</th><th>Share</th><th>Deposits</th><th>Loans</th><th>Transfers</th><th>Letters of credit</th><th>Guarantees</th></tr></thead><tbody id="profileRows"></tbody></table></div></section>
+  <section class="panel table-panel"><h2>Business segment profiles</h2><div class="sub">Average fictional profitability and product values by customer segment</div><div class="table-scroll"><table><thead><tr><th>Segment</th><th>Customers</th><th>Share</th><th>Profit</th><th>Deposits</th><th>Loans</th><th>Transfers</th><th>Letters of credit</th><th>Guarantees</th></tr></thead><tbody id="profileRows"></tbody></table></div></section>
   <section class="method">
     <article class="step"><b>1 · Business rule</b><p>Separate inactive relationships using a transparent product-usage definition.</p></article>
     <article class="step"><b>2 · Transformation</b><p>Apply log1p to highly skewed financial variables, then standardize features.</p></article>
@@ -60,7 +60,7 @@ data.segments.forEach(s=>{const w=document.createElement('div');w.className='bar
 const evaluation=document.getElementById('evaluation');
 const minScore=Math.min(...data.evaluation.map(x=>x.silhouette));const maxScore=Math.max(...data.evaluation.map(x=>x.silhouette));
 data.evaluation.forEach(x=>{const h=18+(x.silhouette-minScore)/(maxScore-minScore)*82;const chosen=x.k===data.selected_k;const w=document.createElement('div');w.className='bar-wrap';w.innerHTML=`<div class="bar ${chosen?'best':''}" style="height:${h}%;background:${chosen?'#14b8a6':'#bfdbfe'}"><b>${x.silhouette.toFixed(2)}</b><span>${x.k}</span></div>`;evaluation.appendChild(w)});
-document.getElementById('profileRows').innerHTML=data.segments.map(s=>`<tr><td><span class="dot" style="background:${s.color}"></span>${s.name}</td><td>${s.customers.toLocaleString()}</td><td>${s.share}%</td><td>${s.deposit}</td><td>${s.loan}</td><td>${s.transfer}</td><td>${s.lc}</td><td>${s.guarantee}</td></tr>`).join('');
+document.getElementById('profileRows').innerHTML=data.segments.map(s=>`<tr><td><span class="dot" style="background:${s.color}"></span>${s.name}</td><td>${s.customers.toLocaleString()}</td><td>${s.share}%</td><td>${s.profit}</td><td>${s.deposit}</td><td>${s.loan}</td><td>${s.transfer}</td><td>${s.lc}</td><td>${s.guarantee}</td></tr>`).join('');
 </script>
 </body>
 </html>
